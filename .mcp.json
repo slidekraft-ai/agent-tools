@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "slidekraft": {
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/packages/mcp/bin/slidekraft-mcp.mjs"]
+    }
+  }
+}

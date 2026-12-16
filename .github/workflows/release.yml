@@ -1,0 +1,98 @@
+name: Release
+
+# Pushed by the maintainer's sync script as a single squashed commit plus a
+# vX.Y.Z tag. The tag publishes @slidekraft/cli and @slidekraft/mcp (same
+# version) and attaches the skill zip.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+  id-token: write # npm provenance
+
+jobs:
+  # The tools need Node 20+ (package.json engines): check every supported
+  # major before anything is published.
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [20, 22]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: CLI packs the sample deck
+        run: |
+          node packages/cli/bin/slidekraft.mjs --version
+          node packages/cli/bin/slidekraft.mjs skills/slidekraft/examples/sample-deck.md --check | tee check.log
+          grep -q " 0 warnings" check.log
+
+      - name: MCP server validates the sample deck
+        run: |
+          timeout 30 node -e '
+            const { spawn } = require("node:child_process");
+            const deck = require("node:path").resolve("skills/slidekraft/examples/sample-deck.md");
+            const server = spawn("node", ["packages/mcp/bin/slidekraft-mcp.mjs"], { stdio: ["pipe", "pipe", "inherit"] });
+            const send = (m) => server.stdin.write(JSON.stringify({ jsonrpc: "2.0", ...m }) + "\n");
+            let buf = "";
+            server.stdout.on("data", (d) => {
+              buf += d;
+              for (let i; (i = buf.indexOf("\n")) >= 0; buf = buf.slice(i + 1)) {
+                const msg = JSON.parse(buf.slice(0, i));
+                if (msg.id === 1) {
+                  send({ method: "notifications/initialized" });
+                  send({ id: 2, method: "tools/call", params: { name: "validate_deck", arguments: { path: deck } } });
+                }
+                if (msg.id === 2) {
+                  const text = msg.result?.content?.[0]?.text ?? JSON.stringify(msg);
+                  console.log(text);
+                  server.kill();
+                  process.exit(!msg.result?.isError && text.includes(" 0 warnings") ? 0 : 1);
+                }
+              }
+            });
+            send({ id: 1, method: "initialize", params: { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "ci", version: "1" } } });
+          '
+
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+
+      - name: Tag matches package versions
+        run: |
+          for p in cli mcp; do
+            pkg="v$(node -p "require('./packages/$p/package.json').version")"
+            test "$pkg" = "${GITHUB_REF_NAME}" || { echo "tag ${GITHUB_REF_NAME} != packages/$p ${pkg}"; exit 1; }
+          done
+
+      - name: Publish CLI to npm
+        working-directory: packages/cli
+        run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Publish MCP server to npm
+        working-directory: packages/mcp
+        run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Zip the skill
+        run: (cd skills && zip -r ../slidekraft-skill.zip slidekraft)
+
+      - name: GitHub release
+        run: gh release create "${GITHUB_REF_NAME}" slidekraft-skill.zip --title "${GITHUB_REF_NAME}" --generate-notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

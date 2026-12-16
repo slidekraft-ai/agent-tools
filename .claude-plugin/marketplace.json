@@ -1,0 +1,14 @@
+{
+  "name": "slidekraft",
+  "description": "Build SlideKraft presentations with AI agents",
+  "owner": { "name": "SlideKraft" },
+  "plugins": [
+    {
+      "name": "slidekraft",
+      "source": "./",
+      "description": "Write Markdown decks and pack them into .slides files for SlideKraft: authoring skill plus a local MCP server (validate_deck, pack_deck, list_syntax)",
+      "category": "productivity",
+      "keywords": ["slides", "presentations", "markdown", "slidekraft"]
+    }
+  ]
+}

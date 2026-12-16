@@ -1,0 +1,34 @@
+{
+  "name": "@slidekraft/cli",
+  "version": "0.1.0",
+  "description": "Pack a Markdown deck and its images into a .slides file for SlideKraft",
+  "license": "Apache-2.0",
+  "bin": {
+    "slidekraft": "bin/slidekraft.mjs"
+  },
+  "files": [
+    "bin",
+    "README.md",
+    "LICENSE",
+    "NOTICE",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/slidekraft-ai/agent-tools.git",
+    "directory": "packages/cli"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "slidekraft",
+    "slides",
+    "markdown",
+    "presentation",
+    "agent"
+  ]
+}

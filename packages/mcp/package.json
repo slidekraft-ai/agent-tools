@@ -1,0 +1,35 @@
+{
+  "name": "@slidekraft/mcp",
+  "version": "0.1.0",
+  "description": "MCP server for building SlideKraft presentations: validate Markdown decks and pack them into .slides files",
+  "license": "Apache-2.0",
+  "bin": {
+    "slidekraft-mcp": "bin/slidekraft-mcp.mjs"
+  },
+  "files": [
+    "bin",
+    "README.md",
+    "LICENSE",
+    "NOTICE",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/slidekraft-ai/agent-tools.git",
+    "directory": "packages/mcp"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "slidekraft",
+    "mcp",
+    "model-context-protocol",
+    "slides",
+    "markdown",
+    "agent"
+  ]
+}
